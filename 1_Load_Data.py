@@ -1,7 +1,11 @@
 # Databricks notebook source
 # /// script
 # [tool.databricks.environment]
+# base_environment = "databricks_ai_v6"
 # environment_version = "6"
+# dependencies = [
+#   "/Workspace/Users/huyen.ltt.812@hotmail.com/AML_IBM/",
+# ]
 # ///
 from pyspark.sql import functions as F
 
@@ -98,6 +102,7 @@ bronze_trans.columns
 
 # COMMAND ----------
 
+from pyspark.sql import functions as F
 b = spark.table("bronze.transaction_hi_small")
 
 # COMMAND ----------
@@ -107,9 +112,9 @@ from pyspark.sql.types import DecimalType, IntegerType
 casted_b = b.select(
     F.try_to_timestamp(F.col("Timestamp"), F.lit("yyyy/MM/dd HH:mm")).alias("txn_ts"),
     F.trim("From Bank").alias("from_bank_id"),
-    F.upper(F.trim("Account4")).alias("from_account"),
+    F.upper(F.trim("Account4")).alias("to_account"),
     F.trim("To Bank").alias("to_bank_id"),
-    F.upper(F.trim("Account2")).alias("to_account"),
+    F.upper(F.trim("Account2")).alias("from_account"),
     F.col("Amount Paid").try_cast(DecimalType(38, 2)).alias("amount_paid"),
     F.trim("Payment Currency").alias("payment_currency"),
     F.col("Amount Received").try_cast(DecimalType(38, 2)).alias("amount_received"),
