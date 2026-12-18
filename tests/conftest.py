@@ -23,21 +23,24 @@ TX_SCHEMA = (
 )
 
 
+import os
+
 @pytest.fixture(scope="session")
 def spark():
-    """A local single-threaded SparkSession, tuned for tiny test data."""
-    session = (
-        SparkSession.builder.master("local[1]")
-        .appName("aml-ibm-tests")
-        # Default is 200 near-empty shuffle tasks per groupBy; 1 is much faster here.
-        .config("spark.sql.shuffle.partitions", "1")
-        .config("spark.ui.enabled", "false")
-        # Same date/time results on every machine, wherever the tests run.
-        .config("spark.sql.session.timeZone", "UTC")
-        .getOrCreate()
-    )
-    yield session
-    session.stop()
+    if "DATABRICKS_RUNTIME_VERSION" in os.environ:
+        # On Databricks: reuse the existing session, never stop it
+        s = SparkSession.builder.getOrCreate()
+        s.conf.set("spark.sql.session.timeZone", "UTC")
+        yield s
+    else:
+        s = (SparkSession.builder.master("local[1]")
+             .appName("aml-ibm-tests")
+             .config("spark.sql.shuffle.partitions", "1")
+             .config("spark.ui.enabled", "false")
+             .config("spark.sql.session.timeZone", "UTC")
+             .getOrCreate())
+        yield s
+        s.stop()
 
 
 @pytest.fixture
